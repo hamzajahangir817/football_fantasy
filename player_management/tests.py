@@ -7,6 +7,7 @@ from user_management.models import User
 from team_management.models import Team
 from player_management.models import Player
 
+from player_management.views import PlayerListCreateView  # import your view
 
 class PlayerManagementTests(TestCase):
     def setUp(self):
@@ -20,7 +21,7 @@ class PlayerManagementTests(TestCase):
         self.list_url = reverse("player-list")
         self.player = self.team.players.first()
         self.detail_url = reverse("player-detail", args=[self.player.id])
-
+        PlayerListCreateView.pagination_class = None
     # --------------------------
     # CRUD Tests
     # --------------------------
