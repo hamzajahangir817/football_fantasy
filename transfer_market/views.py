@@ -11,6 +11,9 @@ from .serializers import (
 )
 from django_filters.rest_framework import DjangoFilterBackend
 from .filters import PlayerFilter,PlayerTransactionFilter
+from django.core.cache import cache
+from django.conf import settings
+CACHE_TTL = getattr(settings, "CACHE_TTL", 300)
 
 
 
@@ -25,8 +28,12 @@ class MarketPlayerListView(generics.ListAPIView):
     ordering = ["sale_price"]
 
     def get_queryset(self):
-        return Player.objects.filter(is_listed_for_sale=True).exclude(team=self.request.user.team)
-
+        cache_key = f"market_players_exclude_team_{self.request.user.team.id}"
+        players = cache.get(cache_key)
+        if not players:
+            players = Player.objects.filter(is_listed_for_sale=True).exclude(team=self.request.user.team)
+            cache.set(cache_key, players, CACHE_TTL)
+        return players
 
 class ListPlayerForSaleView(generics.UpdateAPIView):
     """List one of your own players for sale."""
@@ -60,6 +67,14 @@ class PurchasePlayerView(generics.GenericAPIView):
             if seller_team == buyer_team:
                 return Response(
                     {"error": "You cannot buy your own player."}, status=403
+                )
+            
+            # Check if buyer has less than 20 active players
+            active_players_count = Player.objects.filter(team=buyer_team, is_active=True).count()
+            if active_players_count >= 20:
+                return Response(
+                    {"error": "Your team cannot have more than 20 active players."},
+                    status=400,
                 )
 
             # Check if buyer has enough funds
@@ -114,9 +129,14 @@ class AllTransactionHistoryView(generics.ListAPIView):
     ordering_fields = ["transaction_date", "transfer_price"]
 
     def get_queryset(self):
-        return PlayerTransaction.objects.filter(is_active=False).select_related(
-            "player", "seller_team", "buyer_team"
-        ).order_by("-transaction_date")
+        cache_key = "all_transactions"
+        transactions = cache.get(cache_key)
+        if not transactions:
+            transactions = PlayerTransaction.objects.filter(is_active=False).select_related(
+                "player", "seller_team", "buyer_team"
+            ).order_by("-transaction_date")
+            cache.set(cache_key, transactions, CACHE_TTL)
+        return transactions
 
 
 class SpecificTransactionHistoryView(generics.ListAPIView):
@@ -128,5 +148,13 @@ class SpecificTransactionHistoryView(generics.ListAPIView):
     ordering_fields = ["transaction_date", "transfer_price"]
 
     def get_queryset(self):
-        team = self.request.user.team
-        return PlayerTransaction.objects.filter(is_active=False).filter(buyer_team=team) | PlayerTransaction.objects.filter(is_active=False, seller_team=team)
+        team_id = self.request.user.team.id
+        cache_key = f"user_{team_id}_transactions"
+        transactions = cache.get(cache_key)
+        if not transactions:
+            transactions = (
+                PlayerTransaction.objects.filter(is_active=False, buyer_team_id=team_id)
+                | PlayerTransaction.objects.filter(is_active=False, seller_team_id=team_id)
+            ).select_related("player", "buyer_team", "seller_team").order_by("-transaction_date")
+            cache.set(cache_key, transactions, CACHE_TTL)
+        return transactions

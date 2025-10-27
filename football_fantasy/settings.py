@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 from pathlib import Path
+from datetime import timedelta
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -25,7 +26,7 @@ SECRET_KEY = 'django-insecure-6_md%_9lkkzs@-0+oo*73h5o*yc4yoiw)%ua_(18fd#n_utm(6
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['*']
 
 
 # Application definition
@@ -52,6 +53,8 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',  # add this
+
 ]
 
 ROOT_URLCONF = 'football_fantasy.urls'
@@ -139,3 +142,52 @@ REST_FRAMEWORK = {
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+#FOR USING CONTAINER WITHOUT DOCKER USE THIS CACHE CONFIG
+# CACHES = {
+#     "default": {
+#         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+#         "LOCATION": "unique-snowflake",
+#         "TIMEOUT": 60 * 5,        # default 5 minutes
+#         "OPTIONS": {
+#             "MAX_ENTRIES": 1000,
+#             "CULL_FREQUENCY": 3,
+#         },
+#     }
+# }
+#FOR USING DOCKER USE THIS CONFIG
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.memcached.PyMemcacheCache",
+        "LOCATION": "memcached:11211",  # your docker-compose service and port
+        "TIMEOUT": 60 * 5,              # 5 minutes
+        # "OPTIONS": {}                  # optional, leave empty or remove
+    }
+}
+
+CACHE_TTL = 60 * 5  # For convenience in your views
+
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(hours=1),  # adjust as needed
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),  # optional, for refresh
+    'ROTATE_REFRESH_TOKENS': True,
+    'BLACKLIST_AFTER_ROTATION': True,
+    'AUTH_HEADER_TYPES': ('Bearer',),
+}
+STATIC_URL = '/static/'
+STATIC_ROOT = BASE_DIR / "staticfiles"  # collectstatic will copy files here
+
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+        },
+    },
+    "root": {
+        "handlers": ["console"],
+        "level": "INFO",  # change to DEBUG for verbose
+    },
+}

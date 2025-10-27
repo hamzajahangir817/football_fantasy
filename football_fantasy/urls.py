@@ -24,4 +24,8 @@ urlpatterns = [
     path('api/team/',include("team_management.urls")),
     path('api/player-profile/',include('player_management.urls')),
     path('api/transfer-market/',include('transfer_market.urls'))
-] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+]
+
+# Serve media in dev
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
