@@ -85,6 +85,7 @@ class TransferMarketTests(APITestCase):
     # ---------- Purchase Player ----------
     def test_purchase_player_success(self):
         self.client.force_authenticate(user=self.user2)
+        Player.objects.filter(team=self.team2, is_active=True).delete()
         url = reverse("purchase-player", args=[self.player.id])
         response = self.client.post(url)
         self.assertIn(response.status_code, [status.HTTP_200_OK, status.HTTP_201_CREATED])

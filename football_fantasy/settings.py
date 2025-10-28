@@ -143,26 +143,26 @@ REST_FRAMEWORK = {
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 #FOR USING CONTAINER WITHOUT DOCKER USE THIS CACHE CONFIG
-# CACHES = {
-#     "default": {
-#         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-#         "LOCATION": "unique-snowflake",
-#         "TIMEOUT": 60 * 5,        # default 5 minutes
-#         "OPTIONS": {
-#             "MAX_ENTRIES": 1000,
-#             "CULL_FREQUENCY": 3,
-#         },
-#     }
-# }
-#FOR USING DOCKER USE THIS CONFIG
 CACHES = {
     "default": {
-        "BACKEND": "django.core.cache.backends.memcached.PyMemcacheCache",
-        "LOCATION": "memcached:11211",  # your docker-compose service and port
-        "TIMEOUT": 60 * 5,              # 5 minutes
-        # "OPTIONS": {}                  # optional, leave empty or remove
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "unique-snowflake",
+        "TIMEOUT": 60 * 5,        # default 5 minutes
+        "OPTIONS": {
+            "MAX_ENTRIES": 1000,
+            "CULL_FREQUENCY": 3,
+        },
     }
 }
+#FOR USING DOCKER USE THIS CONFIG
+# CACHES = {
+#     "default": {
+#         "BACKEND": "django.core.cache.backends.memcached.PyMemcacheCache",
+#         "LOCATION": "memcached:11211",  # your docker-compose service and port
+#         "TIMEOUT": 60 * 5,              # 5 minutes
+#         # "OPTIONS": {}                  # optional, leave empty or remove
+#     }
+# }
 
 CACHE_TTL = 60 * 5  # For convenience in your views
 
